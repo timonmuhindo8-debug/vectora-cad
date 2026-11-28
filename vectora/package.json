@@ -1,0 +1,28 @@
+{
+  "name": "vectora-cad",
+  "version": "2.2.2",
+  "private": true,
+  "description": "VECTORA — Studio de dessin technique 2D/3D (CAO) sur Cloudflare Workers",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install --with-deps",
+    "check": "node --check src/index.js && node --check public/js/app.js && node --check public/js/geometry.js && node --check public/js/cad.js && node --check public/js/pdf.js && node --check public/js/symbols.js && node --check public/js/doc.js && node --check public/js/renderer.js && node --check public/js/tools.js && node --check public/js/exporters.js && node --check public/js/view3d.js",
+    "check:imports": "node scripts/check-imports.mjs",
+    "verify": "npm run check && npm run check:imports && npm test",
+    "test:all": "npm run verify && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "wrangler": "^3.90.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "browserslist": [
+    "defaults"
+  ]
+}

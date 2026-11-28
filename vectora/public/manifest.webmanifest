@@ -1,0 +1,27 @@
+{
+  "name": "VECTORA — Studio de dessin technique",
+  "short_name": "VECTORA",
+  "description": "Application de conception assistée par ordinateur 2D et 3D : dessin précis, calques, cotes, exports SVG/DXF/PNG/PDF.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#070c15",
+  "theme_color": "#0a101c",
+  "categories": ["productivity", "graphics", "design"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Nouveau dessin", "url": "/?action=new" },
+    { "name": "Vue 3D", "url": "/?action=3d" }
+  ]
+}

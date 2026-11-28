@@ -1,0 +1,177 @@
+name: Qualité VECTORA
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ------------------------------------------------------------------
+  # 1. Contrôles statiques : syntaxe, imports/exports, dépendances
+  # ------------------------------------------------------------------
+  statique:
+    name: Contrôles statiques
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+
+      - name: Syntaxe de chaque module
+        run: npm run check
+
+      - name: Cohérence des imports et exports
+        run: node scripts/check-imports.mjs
+
+      - name: Audit des dépendances
+        run: npm audit --audit-level=high || echo "::warning::Vulnérabilités détectées — voir le rapport npm audit"
+
+      - name: Dépendances obsolètes (informatif)
+        run: npm outdated || true
+
+  # ------------------------------------------------------------------
+  # 2. Tests unitaires (node:test) avec rapport JUnit
+  # ------------------------------------------------------------------
+  unitaires:
+    name: Tests unitaires
+    runs-on: ubuntu-latest
+    needs: statique
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+
+      - name: Exécuter les tests
+        run: |
+          mkdir -p reports
+          node --test --test-reporter=spec --test-reporter-destination=stdout \
+                      --test-reporter=junit --test-reporter-destination=reports/unit.xml \
+                      test/
+
+      - name: Publier le rapport unitaire
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests-unitaires
+          path: reports/unit.xml
+          retention-days: 14
+
+  # ------------------------------------------------------------------
+  # 3. Tests de bout en bout dans un vrai Chromium
+  # ------------------------------------------------------------------
+  e2e:
+    name: E2E ${{ matrix.projet }}
+    runs-on: ubuntu-latest
+    needs: statique
+    strategy:
+      fail-fast: false
+      matrix:
+        projet: [desktop-chromium, android-pixel5, tablette-ipad]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+
+      - name: Installer Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Vérifier la configuration Playwright
+        run: npx playwright test --list
+
+      - name: Lancer les tests E2E
+        run: npx playwright test --project=${{ matrix.projet }}
+        env:
+          CI: "true"
+
+      - name: Publier le rapport HTML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-e2e-${{ matrix.projet }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  # ------------------------------------------------------------------
+  # 4. Rapport consolidé
+  # ------------------------------------------------------------------
+  rapport:
+    name: Rapport consolidé
+    runs-on: ubuntu-latest
+    needs: [unitaires, e2e]
+    if: always()
+    steps:
+      - name: Télécharger les rapports
+        uses: actions/download-artifact@v4
+        with:
+          path: rapports
+
+      - name: Résumé
+        run: |
+          {
+            echo "## VECTORA — rapport de qualité"
+            echo ""
+            echo "| Étape | Résultat |"
+            echo "|---|---|"
+            echo "| Contrôles statiques | ${{ needs.unitaires.result == 'success' && 'OK' || 'à vérifier' }} |"
+            echo "| Tests unitaires | ${{ needs.unitaires.result }} |"
+            echo "| Tests E2E | ${{ needs.e2e.result }} |"
+            echo ""
+            echo "Les rapports détaillés sont joints en artefacts."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Archiver tous les rapports
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-complets
+          path: rapports/
+          retention-days: 30
+
+  # ------------------------------------------------------------------
+  # 5. Déploiement — uniquement sur déclenchement manuel
+  # ------------------------------------------------------------------
+  deploiement:
+    name: Déploiement Cloudflare (manuel)
+    runs-on: ubuntu-latest
+    needs: [unitaires, e2e]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Publier sur Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: deploy

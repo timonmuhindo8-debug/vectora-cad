@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>VECTORA — Studio de dessin technique</title>
+<meta name="description" content="VECTORA : application de conception assistée par ordinateur (CAO) 2D et 3D, précise, rapide et accessible." />
+<meta name="theme-color" content="#0a101c" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a101c'/%3E%3Cpath d='M8 23L16 8l8 15' fill='none' stroke='%23ffb020' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M11.5 18h9' stroke='%2338bdf8' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="/icon.svg" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#101a2b"/>
+        <path d="M8 23L16 8l8 15" fill="none" stroke="#ffb020" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M11.5 18h9" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      <div class="brand-text">
+        <strong>VECTORA</strong>
+        <span id="doc-name">Sans titre</span>
+      </div>
+    </div>
+
+    <nav class="menubar" id="menubar" aria-label="Menu principal"></nav>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-undo" title="Annuler (Ctrl+Z)" aria-label="Annuler">
+        <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12H8"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">
+        <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9h-9a6 6 0 0 0 0 12h5"/></svg>
+      </button>
+      <span class="sep"></span>
+      <button class="pill" id="btn-3d" title="Vue 3D (F6)">3D</button>
+      <button class="icon-btn" id="btn-help" title="Aide et raccourcis" aria-label="Aide">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.3"/><circle cx="12" cy="17" r=".9" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="icon-btn mobile-only" id="btn-toggle-left" aria-label="Calques">
+        <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+      </button>
+      <button class="icon-btn mobile-only" id="btn-toggle-right" aria-label="Propriétés">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="panel panel-left" id="panel-layers">
+      <div class="panel-head">
+        <h2>Calques</h2>
+        <button class="icon-btn sm" id="layer-add" title="Nouveau calque">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+      <div class="layer-list" id="layer-list"></div>
+      <div class="panel-foot">
+        <label for="active-layer">Calque actif</label>
+        <select id="active-layer"></select>
+      </div>
+    </aside>
+
+    <main class="canvas-wrap" id="canvas-wrap">
+      <canvas id="canvas" tabindex="0"></canvas>
+
+      <div class="toolbar" id="toolbar" role="toolbar" aria-label="Outils de dessin"></div>
+
+      <div class="hud" id="hud">
+        <span id="hud-tool">Sélection</span>
+        <span class="hud-hint" id="hud-hint"></span>
+      </div>
+
+      <div class="zoom-controls">
+        <button class="icon-btn sm" data-zoom="in" title="Zoom avant">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="icon-btn sm" data-zoom="out" title="Zoom arrière">
+          <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+        </button>
+        <button class="icon-btn sm" data-zoom="fit" title="Zoom étendu">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+    </main>
+
+    <aside class="panel panel-right" id="panel-props">
+      <div class="panel-head">
+        <h2>Propriétés</h2>
+        <span class="badge" id="sel-count">0</span>
+      </div>
+      <div class="props-body" id="props-body"></div>
+    </aside>
+  </div>
+
+  <footer class="statusbar">
+    <div class="cmd">
+      <span class="prompt">›</span>
+      <input id="cmd-input" type="text" placeholder="Commande ou coordonnée (ex. LIGNE, 100,50, @50&lt;45)" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="status-right">
+      <button class="chip" data-toggle="grid" title="Grille (F7)">Grille</button>
+      <button class="chip" data-toggle="snap" title="Accrochage (F3)">Accrochage</button>
+      <button class="chip" data-toggle="ortho" title="Orthogonal (F8)">Ortho</button>
+      <span class="coords" id="coords">0.00, 0.00</span>
+      <span class="coords" id="zoom-label">100 %</span>
+    </div>
+  </footer>
+</div>
+
+<div class="modal-root" id="modal-root" hidden>
+  <div class="modal-backdrop" data-close="1"></div>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3 id="modal-title">Titre</h3>
+      <button class="icon-btn sm" data-close="1" aria-label="Fermer">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<div class="view3d" id="view3d" hidden>
+  <canvas id="canvas3d"></canvas>
+  <div class="v3d-bar">
+    <strong>Vue 3D</strong>
+    <div class="v3d-group">
+      <button class="pill sm" data-view="iso">Iso</button>
+      <button class="pill sm" data-view="top">Dessus</button>
+      <button class="pill sm" data-view="front">Face</button>
+      <button class="pill sm" data-view="side">Côté</button>
+    </div>
+    <label class="v3d-field">Hauteur
+      <input type="number" id="v3d-height" value="200" min="0" step="10" />
+    </label>
+    <button class="pill sm" id="v3d-close">Fermer</button>
+  </div>
+</div>
+
+<input type="file" id="file-input" accept=".json,.dxf,.vec" hidden />
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
